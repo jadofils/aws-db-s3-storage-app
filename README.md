@@ -1,6 +1,6 @@
 # Onward Logistics: Delivery Photos application (Week 5, Lab 1)
 
-Application repository: Java 21, Spring Boot 4, one container holding the API and the browser UI. The AWS infrastructure lives in a separate repository: [week-5-lab-1-photos-infra](https://github.com/jadofils/week-5-lab-1-photos-infra).
+Application repository: Java 21, Spring Boot 4, one container holding the API and the browser UI. The AWS infrastructure lives in a separate repository: [database-storage-s3-cloud](https://github.com/jadofils/database-storage-s3-cloud).
 
 ## What it does
 
