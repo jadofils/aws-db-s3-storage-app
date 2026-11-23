@@ -5,3 +5,5 @@ app/target
 app/data
 data
 *.md
+.env
+.env.*
