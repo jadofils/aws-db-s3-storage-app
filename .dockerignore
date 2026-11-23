@@ -1,0 +1,7 @@
+.git
+.github
+.vscode
+app/target
+app/data
+data
+*.md

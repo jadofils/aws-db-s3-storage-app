@@ -1,0 +1,81 @@
+# CD: builds the image and pushes it to Amazon ECR, signing in to AWS with GitHub OIDC
+# (no stored AWS keys). It runs only after CI (ci.yml) has passed on a push to main, and it
+# builds exactly the commit CI tested.
+#
+# Releasing to ECS is a separate, reviewed step in the infrastructure repository: set ImageTag
+# in infrastructure/deployments/dev/6-service.yaml to the sha-<commit> tag printed below and
+# merge. CloudFormation Git sync then rolls the new image out.
+#
+# Repository variables (Settings -> Secrets and variables -> Actions -> Variables), not secrets:
+#   AWS_ROLE_ARN  output GitHubActionsRoleArn of the onward-dev-photos-registry stack
+#   AWS_REGION    eu-west-1
+name: Build and push image
+
+on:
+  # Starts when CI finishes on main. The job condition below checks that it passed.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Manual run from the Actions tab, on main only (for example, the first image).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-and-push-main
+  cancel-in-progress: false   # never stop a push halfway
+
+env:
+  ECR_REPOSITORY: onward-dev-photos
+
+jobs:
+  push:
+    name: Build and push to ECR
+    # Push only when CI passed for a push to main of this repository, or on a manual run on main.
+    # The AWS role also trusts only refs/heads/main of this repository.
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # lets the job request a GitHub OIDC token
+    env:
+      # The commit CI tested (workflow_run), or the current main (manual run).
+      RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      - name: Sign in to AWS with OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Sign in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Two tags: sha-<commit> (immutable, the one to release) and latest (most recent build).
+      - name: Build image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+        run: docker build --platform linux/amd64 -t "$IMAGE:sha-${RELEASE_SHA::7}" -t "$IMAGE:latest" .
+
+      - name: Push
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+        run: |
+          docker push "$IMAGE:sha-${RELEASE_SHA::7}"
+          docker push "$IMAGE:latest"
+          echo "### Pushed \`sha-${RELEASE_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "To release it, set ImageTag: sha-${RELEASE_SHA::7} in the infrastructure repository's 6-service.yaml and merge." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,19 @@
+# Maven build output
+app/target/
+
+# Local photo files (local storage mode)
+app/data/
+data/
+
+# VS Code workspace preferences
+.vscode/
+
+# Local environment and logs
+.env
+*.log
+
+# Claude Code local config and any Claude-named files
+.claude/
+*claude*
+*Claude*
+*CLAUDE*

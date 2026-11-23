@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Onward Delivery Photos</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Onward Logistics <span>Delivery Photos</span></div>
+    <nav>
+      <a href="/" class="active">Gallery</a>
+      <a href="/about.html">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Upload a delivery photo</h2>
+      <form id="upload-form">
+        <div class="grid">
+          <label>Photo <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>
+          <label>Title <input type="text" name="title" maxlength="120" required placeholder="Parcel left at front door"></label>
+          <label>Delivery reference <input type="text" name="deliveryReference" maxlength="40" required placeholder="ONW-10234" pattern="[A-Za-z0-9-]{3,40}"></label>
+          <label>City <input type="text" name="city" maxlength="80" placeholder="Lagos"></label>
+          <label>Uploaded by <input type="text" name="uploadedBy" maxlength="80" placeholder="Rider name"></label>
+          <label class="wide">Description <textarea name="description" maxlength="1000" rows="2" placeholder="Handed to the receptionist"></textarea></label>
+        </div>
+        <button type="submit">Upload</button>
+        <p id="upload-message" class="message" role="status"></p>
+      </form>
+    </section>
+
+    <section>
+      <h2>Gallery <small id="gallery-count"></small></h2>
+      <div id="gallery" class="gallery"></div>
+    </section>
+
+    <section>
+      <h2>Recently deleted <small>(can be restored)</small></h2>
+      <div id="deleted" class="gallery deleted"></div>
+    </section>
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

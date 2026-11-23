@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About - Onward Delivery Photos</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Onward Logistics <span>Delivery Photos</span></div>
+    <nav>
+      <a href="/">Gallery</a>
+      <a href="/about.html" class="active">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card about">
+      <h1 id="student-name">Loading...</h1>
+      <p class="lab" id="lab-name"></p>
+      <dl>
+        <dt>Application</dt><dd id="application-name"></dd>
+        <dt>Region</dt><dd id="region"></dd>
+        <dt>Photo storage</dt><dd id="storage"></dd>
+        <dt>Answered by</dt><dd id="server"></dd>
+      </dl>
+    </section>
+  </main>
+
+  <script>
+    fetch('/api/info')
+      .then(r => r.json())
+      .then(info => {
+        for (const id of ['student-name', 'lab-name', 'application-name', 'region', 'storage', 'server']) {
+          const key = id.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+          document.getElementById(id).textContent = info[key];
+        }
+      })
+      .catch(() => { document.getElementById('student-name').textContent = 'Could not load.'; });
+  </script>
+</body>
+</html>
