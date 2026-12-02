@@ -1,60 +1,42 @@
-# CI: checks every pull request and every push to main. It never touches AWS and has no AWS access.
-#
-# When this workflow succeeds on a push to main, it triggers build-and-push.yml (CD), which
-# builds and pushes the same commit. A failed check here means nothing is pushed.
+# CI: the checks every change must pass. No AWS access.
+#   - on every pull request
+#   - on every push to main, called by build-and-push.yml before it pushes an image
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the older run.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true   # a newer push to the same branch replaces an older run
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
-  # Fails if any credential is committed, in the current files or anywhere in history.
   secret-scan:
-    name: Scan for hard-coded credentials
+    name: No credentials in the repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # full history, so a key added and later deleted is still caught
+          fetch-depth: 0   # full history: a key added and later deleted is still caught
 
-      # gitleaks matches 150+ credential patterns (AWS access keys, private keys, database
-      # passwords in connection strings ...). --redact keeps any finding out of the public log.
       - name: gitleaks (all commits)
-        run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.0 \
-            git /repo --redact --verbose --exit-code 1
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.0 git /repo --redact --exit-code 1
 
-      # The delivery path must stay keyless: no workflow may pass AWS access keys.
-      - name: Workflows use OIDC only
+      - name: AWS sign-in is OIDC only (no access keys in workflows)
         run: |
-          # Matches an aws-access-key-id / aws-secret-access-key input, or any expression reading an AWS secret.
-          if grep -rnE '^\s*aws-(access-key-id|secret-access-key|session-token):|\$\{\{\s*secrets\.AWS' .github/workflows; then
-            echo "::error::A workflow passes AWS access keys. Use role-to-assume (OIDC) instead."
-            exit 1
-          fi
-          echo "No AWS access keys referenced; AWS sign-in is OIDC only."
+          ! grep -rnE '^\s*aws-(access-key-id|secret-access-key|session-token):|\$\{\{\s*secrets\.AWS' .github/workflows
 
-      # The database password must come from Secrets Manager at runtime, never from configuration.
-      - name: No database password in configuration
+      - name: No database password in configuration (it comes from Secrets Manager)
         run: |
-          if grep -rnE '^\s*spring\.datasource\.password\s*=\s*\S' app/src/main/resources; then
-            echo "::error::A database password is set in configuration. It must be read from Secrets Manager."
-            exit 1
-          fi
-          echo "No database password in configuration."
+          ! grep -rnE '^\s*spring\.datasource\.password\s*=\s*\S' app/src/main/resources
 
-  # Unit and integration tests (in-memory database and a temporary folder; no AWS needed).
   test:
-    name: Test
+    name: Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,14 +51,3 @@ jobs:
       - name: mvn verify
         working-directory: app
         run: mvn -B verify
-
-  # Proves the Dockerfile still builds, so a broken image is caught on the pull request.
-  # The image is thrown away; nothing is pushed.
-  image-build:
-    name: Image builds
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: docker build (no push)
-        run: docker build --platform linux/amd64 -t onward-photos:ci .

@@ -60,8 +60,8 @@ mvn verify                   # tests: upload -> gallery -> view -> delete -> res
 
 | Workflow | When | What |
 | --- | --- | --- |
-| [ci.yml](.github/workflows/ci.yml) | Every pull request and push to main | gitleaks (full history), OIDC-only check, no DB password in config, `mvn verify`, `docker build` |
-| [build-and-push.yml](.github/workflows/build-and-push.yml) | After CI passes on main, or manually | Signs in with **OIDC**, builds the image, pushes `sha-<commit>` and `latest` to ECR `onward-dev-photos` |
+| [ci.yml](.github/workflows/ci.yml) | Every pull request, and on main as the first job of build-and-push | gitleaks (full history), OIDC-only check, no DB password in config, `mvn verify` |
+| [build-and-push.yml](.github/workflows/build-and-push.yml) | Every push to main, or manually | Runs CI; if it passes, signs in with **OIDC**, builds the image, pushes `sha-<commit>` and `latest` to ECR `onward-dev-photos` |
 
 Repository **variables** (not secrets): `AWS_ROLE_ARN` (output of `onward-dev-photos-registry`) and `AWS_REGION=eu-west-1`.
 
