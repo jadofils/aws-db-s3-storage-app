@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0   # full history: a key added and later deleted is still caught
 
       - name: gitleaks (all commits)
-        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.0 git /repo --redact --exit-code 1
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.0 git /repo --redact --verbose --exit-code 1
 
       - name: AWS sign-in is OIDC only (no access keys in workflows)
         run: |
