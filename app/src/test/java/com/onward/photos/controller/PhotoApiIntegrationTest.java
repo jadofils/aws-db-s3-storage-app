@@ -74,12 +74,15 @@ class PhotoApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "image/png"))
                 .andExpect(header().string("Cache-Control", "max-age=86400, public"))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"))   // no embedding on other sites
                 .andExpect(content().bytes(PNG));
 
-        // Delete: gone from the gallery and no longer served, but listed as recoverable.
+        // Delete: gone from the gallery and no longer served, but listed as recoverable (with no link).
         mvc.perform(delete("/api/photos/{id}", id)).andExpect(status().isNoContent());
         mvc.perform(get("/api/photos")).andExpect(jsonPath("$", hasSize(0)));
-        mvc.perform(get("/api/photos/deleted")).andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(get("/api/photos/deleted"))
+                .andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].imageUrl").doesNotExist());
         mvc.perform(get("/api/photos/{id}/image", id)).andExpect(status().isNotFound());
 
         // Restore: back in the gallery with the same bytes.
