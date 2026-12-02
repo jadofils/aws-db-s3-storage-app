@@ -46,12 +46,12 @@ jobs:
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      # Two tags: sha-<commit> (immutable, the one to release) and latest (most recent build).
+      # One immutable tag per commit: sha-<commit>. That is the tag to release.
       - name: Build and push
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/onward-dev-photos
         run: |
           TAG="sha-${GITHUB_SHA::7}"
-          docker build --platform linux/amd64 -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
-          docker push --all-tags "$IMAGE"
+          docker build --platform linux/amd64 -t "$IMAGE:$TAG" .
+          docker push "$IMAGE:$TAG"
           echo "Pushed \`$TAG\`. To release it, set \`ImageTag: $TAG\` in the infrastructure repository's 6-service.yaml and merge." >> "$GITHUB_STEP_SUMMARY"
