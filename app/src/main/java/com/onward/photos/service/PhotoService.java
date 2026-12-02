@@ -10,6 +10,8 @@ import com.onward.photos.storage.PhotoStorage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -55,15 +57,25 @@ public class PhotoService {
         // e.g. photos/2026/11/3f1c...-....jpg - the key is generated, never taken from the user.
         String key = "photos/" + now.format(KEY_MONTH) + "/" + id + "." + EXTENSIONS.get(contentType);
 
+        String title = clean(form.title());
+        String deliveryReference = clean(form.deliveryReference()).toUpperCase();
+        // Travels with the file to the replica, so the photo can be identified without the database.
+        // S3 metadata must be ASCII, so the free-text title is URL-encoded.
+        Map<String, String> metadata = Map.of(
+                "photo-id", id.toString(),
+                "delivery-reference", deliveryReference,
+                "uploaded-at", now.toString(),
+                "title", URLEncoder.encode(title, StandardCharsets.UTF_8));
+
         String version;
         try (InputStream in = file.getInputStream()) {
-            version = storage.put(key, contentType, in, file.getSize());
+            version = storage.put(key, contentType, metadata, in, file.getSize());
         } catch (IOException ex) {
             throw new UncheckedIOException("Could not read the uploaded photo.", ex);
         }
 
-        Photo photo = new Photo(id, clean(form.title()), clean(form.description()),
-                clean(form.deliveryReference()).toUpperCase(), clean(form.city()), clean(form.uploadedBy()),
+        Photo photo = new Photo(id, title, clean(form.description()),
+                deliveryReference, clean(form.city()), clean(form.uploadedBy()),
                 key, version, contentType, file.getSize(), now, null);
         try {
             repository.insert(photo);

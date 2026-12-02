@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Map;
 
 /**
  * Photo files in a local folder, for running on a laptop and in tests. Mimics the S3 behaviour
@@ -23,7 +24,7 @@ public class LocalPhotoStorage implements PhotoStorage {
     }
 
     @Override
-    public String put(String key, String contentType, InputStream content, long size) {
+    public String put(String key, String contentType, Map<String, String> metadata, InputStream content, long size) {
         Path file = resolve(key);
         try {
             Files.createDirectories(file.getParent());
